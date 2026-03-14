@@ -1,0 +1,324 @@
+\documentclass[UTF8,12pt,a4paper]{ctexart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.25}
+\usepackage{booktabs,longtable,tabularx,array,threeparttable,multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{\heiti 数字化转型还是叙事包装？IPO企业AI相关披露真实性对上市后经营表现的影响研究\\[0.5em]
+\large 基于招股说明书与问询回复的文本证据}
+\author{作者信息待填写}
+\date{2026年3月}
+
+\begin{document}
+\maketitle
+
+\begin{quote}
+\small
+\textbf{说明：}截至本文写作时，全文样本采集、企业级标签复核与上市后经营数据匹配仍在推进。为避免伪造实证结果，本文交付的是一份\textbf{完整研究设计型会议论文初稿}：正文已经写明研究问题、理论逻辑、样本边界、指标体系、模型设定、结果表模板与写作讨论框架；配套研究包中则提供了关键词词表、标注规范、变量定义表和可直接运行的脚本。研究者在补齐原始数据后，可据此直接生成正式回归结果并替换文中模板表格。
+\end{quote}
+
+\begin{abstract}
+在全面注册制与企业数智化转型并进的背景下，越来越多IPO企业在招股说明书和交易所问询回复中高频使用“人工智能”“智能化”“数字化转型”等表述。但这些披露究竟反映了企业真实的转型能力，还是一种面向资本市场的叙事包装，现有研究仍缺少来自IPO阶段文本的系统证据。基于此，本文围绕2019—2023年A股IPO企业构建一套可执行的AI相关披露真实性识别框架：首先，以全部A股IPO企业为总体范围，从中筛选在招股说明书或问询回复中明确提及AI/数字化内容的企业；其次，结合关键词统计、相关段落抽取、LLM辅助标签与人工复核，从提及强度、场景具体性和表述审慎性三个维度构建AI披露真实性综合指数，并同步构造包装性指标；最后，以企业上市后第一年的ROA、营业收入增长率和总资产周转率为主要结果变量，检验IPO阶段AI叙事的“可兑现性”。本文的边际贡献在于：第一，将数字化/AI研究前移至IPO场景，关注能力信号与叙事包装的区分；第二，联合使用招股说明书与问询回复文本，强化对披露真实性的识别；第三，提供一套“文本规则+LLM辅助+人工复核+基础回归”的轻量实证路径。考虑到全文样本与财务数据仍在采集，本稿重点报告完整研究设计、变量体系、标注规范、代码流程与结果表模板，以便后续直接填充正式实证结果。
+\end{abstract}
+
+\noindent\textbf{关键词：}IPO；人工智能披露；数字化转型；叙事包装；问询回复；经营表现
+
+\section*{Abstract}
+Against the parallel trends of registration-based IPO reform and enterprise digital transformation in China, more and more IPO applicants frequently use terms such as “artificial intelligence”, “intelligent upgrading”, and “digital transformation” in prospectuses and exchange inquiry-response letters. Yet it remains unclear whether such disclosures reflect genuine transformation capability or merely narrative packaging targeted at the capital market. This paper proposes an executable framework to identify the authenticity of AI-related disclosures at the IPO stage. Using A-share IPO firms from 2019 to 2023 as the population, the study screens firms that explicitly mention AI or digitalization in either prospectuses or inquiry-response letters. It then combines keyword statistics, relevant paragraph extraction, LLM-assisted coding, and manual review to construct an authenticity index along three dimensions: mention intensity, scenario specificity, and prudence of expression. A parallel packaging index is also designed. The post-IPO first-year ROA, revenue growth, and total asset turnover are set as the main outcome variables to test whether IPO-stage AI narratives can be translated into actual operating improvement. The study contributes by moving the digital transformation discussion to the IPO stage, jointly using prospectuses and inquiry-response texts, and offering a lightweight yet research-oriented empirical path that combines textual rules, LLM assistance, manual validation, and baseline regressions. Since full-sample collection and financial-data matching are still in progress, this manuscript reports the complete research design, measurement system, coding protocol, implementation scripts, and result templates rather than fabricating empirical results.
+
+\section{引言}
+在“管理科学的数智跃迁与治理创新”这一会议主题之下，企业数字化转型与人工智能应用已不仅是技术议题，也成为治理、披露与绩效之间的重要管理问题。尤其在中国资本市场全面实行股票发行注册制以后，IPO审核更加突出“以信息披露为核心”的制度逻辑，企业如何在招股说明书与问询回复中讲述自己的技术能力、治理水平和成长潜力，已经成为市场观察企业质量的重要窗口。
+
+与此同时，“AI叙事泛化”正在成为一个值得警惕的现象。许多企业会在IPO文件中高频使用“人工智能”“算法”“智能化”“数字化转型”“平台化”“数据中台”等术语，以增强自身的技术想象空间和成长故事。然而，高频提及并不必然等于真实转型：有的企业只是停留在口号层面，缺乏具体业务场景；有的企业虽然声称在推进AI应用，但很少提供研发投入、技术团队、系统建设或项目落地等客观证据；还有一些企业在交易所问询过程中，其相关表述会因真实性、合理性、必要性不足而遭遇外部质疑。由此，一个兼具管理学、信息披露研究与治理创新意义的问题浮现出来：\textbf{IPO企业关于AI/数字化的披露，究竟更像可兑现的能力信号，还是更接近一种叙事包装？}
+
+现有研究虽已从多个方向讨论企业数字化与文本披露，但仍存在三个值得推进的空白。第一，大量数字化转型研究主要以年报、公告或存量上市公司文本为对象，讨论数字化转型对资本市场表现、生产率或企业韧性的影响，却较少前移到IPO这一信息高度集中、信号传递尤为关键的场景。第二，一部分文本研究习惯把“是否提及数字化”近似处理为“是否开展数字化转型”，从而弱化了“披露多”与“披露真”之间的区别。第三，针对注册制下问询制度的研究已经指出，审核问询能够提升招股书信息披露的充分性和可理解性，但较少进一步利用问询回复文本来识别企业AI叙事在外部监督下的修正与显露。
+
+基于上述缺口，本文拟构建一个“真实性—包装性”双面视角下的轻量实证框架。具体而言，本文以2019—2023年A股IPO企业为总体范围，从中筛选在招股说明书或问询回复中明确提及AI/数字化内容的企业；随后结合关键词统计、文本段落抽取、LLM辅助编码与人工复核，从\textbf{提及强度、场景具体性和表述审慎性}三个维度构建企业AI相关披露真实性综合指数，并同步构造包装性指数；最后，以企业上市后第一年的ROA、营业收入增长率和总资产周转率为主要结果变量，检验IPO阶段AI叙事能否兑现为经营改善。
+
+本文的预期贡献体现在三个方面。第一，在研究对象上，本文将数字化/AI研究窗口前移至IPO场景，把技术转型研究与信息披露治理研究连接起来。第二，在研究方法上，本文采用“文本规则+LLM辅助+人工复核+基础回归”的轻量框架，既控制了本科研究可执行边界，又尽量保留学术问题意识和可检验性。第三，在现实意义上，本文可为投资者识别企业数字化叙事的可信度、为监管部门理解IPO文本中的包装风险、为企业规范技术叙事与治理沟通提供参考。
+
+\section{文献综述与理论分析}
+
+\subsection{企业数字化转型、AI应用与经营绩效}
+数字化转型通常被界定为企业借助数字技术对组织结构、业务流程、资源配置和价值创造方式进行系统性重塑的过程。既有研究普遍认为，数字化转型可以通过提升运营效率、降低协调成本、优化资源配置、改善信息处理能力和增强创新产出来改善企业绩效。但同时，数字化转型的测度一直存在明显困难：不少研究直接基于年报关键词构造数字化指数，这种做法虽便于操作，却容易将“提到数字化”误识别为“真正开展了数字化转型”，从而引入第一类和第二类测量误差。
+
+围绕这一问题，国内研究已经开始反思基于词典法的数字化测度。相关文献表明，企业数字化转型对生产率、资本市场流动性和企业韧性存在积极影响，但这些结果很大程度上依赖于数字化指标是否足够准确。如果文本测度仅捕捉到修辞表达，而没有真正识别技术嵌入与业务落地，研究结论就可能高估企业数字化行动的真实强度。换言之，\textbf{文本中的数字化表述并非天然等于真实能力信号}，这一点恰恰为本文从“真实性”角度切入提供了直接动机。
+
+\subsection{企业文本披露、印象管理与叙事包装}
+企业披露文本不仅承载信息，也承载叙事与说服功能。印象管理研究指出，管理者可能通过语气、可读性、归因方式、选择性披露和修辞风格来影响外部投资者对企业的认知。相关研究已经识别出多种叙事策略，例如通过乐观语气掩盖不利信息、通过归因叙述将负面结果归于外部环境、通过最小化叙事披露来进行“隐蔽式包装”等。这意味着，即便在形式上符合披露要求，文本仍可能存在程度不等的“包装性”。
+
+对本文而言，叙事包装并不等于企业一定造假，而是指企业在技术或数字化表述中，过度依赖概念化、高承诺、模糊边界与宣传性措辞，以至于披露内容与企业真实可验证的经营实践之间存在显著落差。相对应地，“真实性”并不要求企业已经成熟掌握所有AI技术，而是要求其披露在场景、边界和实施状态上具有更高的可核验性。因此，真实性与包装性并非简单的“有无数字化”之分，而是对披露质量和叙事风格的更细致刻画。
+
+\subsection{IPO问询制度与披露质量}
+注册制改革之后，交易所审核问询逐渐成为IPO信息披露治理的重要机制。已有研究指出，审核问询能够显著提升招股说明书的信息披露程度，使文本在长度、定量信息、可理解性和特定主题充分性方面得到改善。这一发现说明，问询机制不仅是程序性审核，更是揭示信息缺口和修正文案包装的重要外部约束。
+
+相较于单独使用招股说明书，\textbf{将招股说明书与问询回复结合起来分析}有两个优势。第一，招股书体现的是企业主动建构的叙事，而问询回复包含了在外部质疑下被迫展开的解释、补充和修正，两者合并更能揭示披露真实性。第二，在涉及AI/数字化等热点概念时，问询文本中是否出现针对技术真实性、业务必要性、募投合理性和实际应用场景的追问，本身就是识别“概念叙事”与“真实实施”的重要线索。
+
+\subsection{研究假设}
+基于上述文献，本文提出两个核心假设。
+
+首先，如果企业在IPO文本中的AI披露具有更高真实性，那么其披露应表现为更充分的信息量、更清晰的业务场景以及更审慎的表达边界。这类企业更可能已经在研发、流程、系统或业务环节中形成一定程度的技术嵌入，因此其IPO阶段的AI叙事更接近真实能力信号。若该信号成立，则这种披露差异应在上市后经营结果中得到一定兑现。据此提出：
+
+\textbf{H1：}企业AI相关披露真实性越高，其上市后经营表现越好。
+
+其次，如果企业的AI披露主要体现为高频概念堆砌、场景模糊和宣传化措辞，则这种披露更可能是一种资本市场叙事包装，而非真实经营能力。包装性较强的企业在上市后未必能够将IPO阶段的技术故事转化为盈利、成长或效率改善，甚至可能因资源错配或市场预期落空而出现兑现不足。据此提出：
+
+\textbf{H2：}企业AI相关披露包装性越强，其上市后经营改善越弱。
+
+\section{研究设计}
+
+\subsection{样本范围与数据来源}
+本文以2019—2023年A股IPO企业为总体范围，优先建立完整的IPO企业清单，并收集其招股说明书与交易所问询回复文件。之所以建议将基准样本窗口设定为2019—2023年，主要出于两点考虑：其一，2019年以后，交易所审核问询与回复文本的公开化、标准化程度更高；其二，若以“上市后第一年经营表现”作为结果变量，则2019—2023年样本在当前时间节点更容易完成财务数据匹配。需要强调的是，这一处理只是出于数据可得性和执行成本的技术性收缩，并不改变“全部A股IPO企业为总体、从中筛出AI相关企业作为核心样本”的研究设定。
+
+本文的数据结构包括三部分。第一，文本数据：招股说明书、问询回复函及必要的补充回复文件。第二，经营表现数据：企业上市后第一年的ROA、营业收入增长率和总资产周转率；若条件允许，再扩展到上市后第二年作为稳健性窗口。第三，控制变量数据：企业规模、资产负债率、企业年龄、研发强度、所有制性质、行业与年份等。文本数据可从交易所官网、巨潮资讯或学校可用数据库中整理，经营与控制变量可由Wind、CSMAR或公开财务数据库导出并人工核对。
+
+\subsection{文本筛选与相关段落抽取}
+本文首先基于关键词词表，对招股说明书与问询回复进行初步机器筛选。关键词体系分为六类：核心概念词、技术词、场景词、证据词、包装词和审慎词。核心概念词用于界定企业是否明确谈及AI/数字化，技术词和场景词用于提升识别的语境准确性，证据词用于辅助解释真实性，包装词和审慎词用于刻画表达风格。
+
+在筛选逻辑上，企业进入核心样本需满足以下条件之一：其一，在同一段落或相邻上下文中同时出现至少一个核心概念词和至少一个技术词/场景词；其二，核心概念词虽未明显共现技术词，但在公司自身业务、研发、系统建设或募投项目叙述中反复出现，并具有明确的企业特定语境。相反，如果AI/数字化仅作为行业背景、政策环境或外部趋势被泛泛提及，则企业只被标记为“弱相关”，不进入基准回归样本。
+
+为避免全文逐字阅读带来的高成本，本文将相关段落作为主要分析单元。具体做法是：在抽取后的文本中，保留包含关键词的段落，并为每家企业生成一个由招股书段落和回复函段落组成的“标注任务包”。这样既保留了研究主题高度相关的信息，又能显著降低人工复核工作量。\textbf{预计人工或人工+LLM复核的企业数控制在80—150家，符合本科研究的现实边界。}
+
+\begin{table}[H]
+\centering
+\caption{关键词体系示例}
+\begin{tabularx}{\textwidth}{p{2.5cm}Y Y}
+\toprule
+类别 & 代表词 & 用途 \\
+\midrule
+核心概念词 & AI、人工智能、数字化转型、智能化、数智化 & 识别研究对象是否明确涉及AI/数字化 \\
+技术词 & 大模型、机器学习、深度学习、算法模型、自然语言处理、计算机视觉、工业互联网、数据中台 & 提升技术语境识别精度 \\
+场景词 & 智能质检、设备运维、仓储调度、推荐系统、风险控制、财务共享、MES、ERP & 判断企业是否披露了可落地的业务环节 \\
+证据词 & 研发投入、研发人员、专利、软件著作权、系统建设、平台上线、项目落地 & 辅助判断披露是否存在客观支撑 \\
+包装词 & 赋能、引领、革命性、重构、领先优势、新动能 & 识别宣传化、概念化表达 \\
+审慎词 & 计划、拟、探索、逐步、可能、存在不确定性、尚未形成、初步 & 识别表述边界与谨慎程度 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{LLM辅助标注与人工复核}
+在完成相关段落抽取后，本文对企业层面的文本任务包进行轻量标注。标注围绕三个主维度展开：\textbf{提及强度、场景具体性和表述审慎性}。其中，提及强度主要由脚本自动计算；场景具体性和表述审慎性则由LLM给出初步评分，再由研究者进行人工复核。为了保留“双面视角”，本文额外设置“包装风险”和“证据支撑”两个辅助字段，用于构造包装性指标和稳健性分析。
+
+场景具体性的核心是区分企业是否把AI说到了“具体业务环节、技术对象与输出结果”；表述审慎性的核心是区分企业是否明确披露了实施阶段、适用边界与不确定性；包装风险则用于识别概念堆砌、宣传式修辞和“说得多、落得少”的叙事特征。为了控制研究成本，本文不追求高复杂度机器学习分类，而采用\textbf{“LLM初评 + 人工复核 + 规则化聚合”}的方式，保证过程尽量透明、可解释、可执行。
+
+\begin{table}[H]
+\centering
+\caption{核心文本标注规则}
+\begin{tabularx}{\textwidth}{p{2.8cm}p{1.5cm}Y}
+\toprule
+维度 & 分值范围 & 说明 \\
+\midrule
+场景具体性 & 0--3 & 0=纯口号；1=有方向但抽象；2=有明确业务环节或技术对象；3=同时出现业务场景、技术对象与实施输出 \\
+表述审慎性 & 0--3 & 0=明显宣传式或承诺式；1=宣传与事实混合；2=基本客观；3=边界清楚且明确不确定性 \\
+包装风险 & 0--3 & 0=几乎无包装风险；3=高度概念化、强宣传且缺乏支撑 \\
+证据支撑 & 0--2 & 0=无证据；1=弱证据；2=存在研发、系统、专利、项目等较硬证据 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{真实性指数与包装性指标构建}
+本文的核心解释变量为\textbf{AI相关披露真实性综合指数}。在基准设定中，先计算企业的提及强度指数 $Mention_i$，再将场景具体性和表述审慎性标准化，最后按研究逻辑合成为真实性综合指数：
+
+\begin{equation}
+Mention_i = \frac{1}{3}\left[z(CoreDensity_i) + z(RelatedParagraphShare_i) + z(ReplyAI_i)\right]
+\end{equation}
+
+\begin{equation}
+Authenticity_i = 0.3\,Mention_i + 0.4\,Scene_i + 0.3\,Prudence_i
+\end{equation}
+
+其中，$CoreDensity_i$ 表示核心关键词密度，$RelatedParagraphShare_i$ 表示相关段落占比，$ReplyAI_i$ 表示问询回复中是否出现AI/数字化披露；$Scene_i$ 为场景具体性标准化得分，$Prudence_i$ 为表述审慎性标准化得分。之所以给予“场景具体性”略高权重，是因为“是否说到具体场景”是区分真实转型与概念包装的核心维度。
+
+为了体现题目中的双面结构，本文进一步构造包装性指标：
+
+\begin{equation}
+Packaging_i = 0.4\,Mention_i - 0.3\,Scene_i - 0.2\,Prudence_i + 0.1\,PackagingRisk_i
+\end{equation}
+
+该指标的直觉是：\textbf{高提及本身并不代表真实，只有当高提及与高具体性、高审慎性相伴时，才更接近真实性；相反，如果高提及伴随低具体性、低审慎性和较高包装风险，则更接近叙事包装。}
+
+\subsection{结果变量、控制变量与模型设定}
+本文优先使用企业上市后第一个完整会计年度的经营表现作为结果变量。具体包括：ROA（盈利能力）、营业收入增长率（成长性）和总资产周转率（运营效率）。同时，为避免单一财务指标的偶然性，还将构建一个综合经营表现指标，用于稳健性检验。
+
+控制变量方面，本文保持“适中而不堆砌”的原则，至少纳入以下变量：企业规模（上市前一年总资产对数）、资产负债率、企业年龄、研发强度、所有制性质，以及行业固定效应和年份固定效应。若数据质量较好，还可在扩展分析中加入IPO募资规模、板块特征或高新技术企业资质。
+
+基准模型设定如下：
+
+\begin{equation}
+Performance_{i,t+1} = \alpha + \beta_1 Authenticity_i + \gamma Controls_i + IndustryFE + YearFE + \varepsilon_i
+\end{equation}
+
+\begin{equation}
+Performance_{i,t+1} = \alpha + \beta_2 Packaging_i + \gamma Controls_i + IndustryFE + YearFE + \varepsilon_i
+\end{equation}
+
+其中，$Performance_{i,t+1}$ 在不同回归中分别取上市后第一年的ROA、营业收入增长率和总资产周转率。本文的识别目标不是在当前阶段构建高复杂度因果识别，而是考察IPO阶段AI披露真实性是否具有\textbf{后验预测力}。在时间顺序上，解释变量来自IPO阶段披露，结果变量来自上市后经营数据，这为“先披露、后兑现”的逻辑提供了基本时间序列支持。
+
+\begin{table}[H]
+\centering
+\caption{主要变量定义}
+\small
+\begin{tabularx}{\textwidth}{p{2.7cm}p{2.8cm}Y}
+\toprule
+变量类别 & 变量名称 & 定义 \\
+\midrule
+核心解释变量 & 真实性综合指数 & 基于提及强度、场景具体性和表述审慎性标准化后加权合成 \\
+替代解释变量 & 包装性指数 & 高提及、低具体性、低审慎性与较高包装风险的综合表征 \\
+结果变量 & ROA & 上市后第一年净利润 / 平均总资产 \\
+结果变量 & 营业收入增长率 & 上市后第一年营业收入增长率 \\
+结果变量 & 总资产周转率 & 上市后第一年营业收入 / 平均总资产 \\
+稳健性变量 & 综合经营表现指数 & 对上述三个经营指标标准化后求均值 \\
+控制变量 & 规模、杠杆、年龄、研发强度、所有制、行业和年份 & 反映企业基础特征与外部环境差异 \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\section{实证实施路径与结果呈现模板}
+
+\subsection{基准回归的实施顺序}
+为了保证执行难度可控，本文建议按如下顺序推进实证部分：
+\begin{enumerate}[label=\arabic*.]
+    \item 建立2019—2023年A股IPO总体清单；
+    \item 批量下载招股说明书与问询回复文件，并完成文本抽取；
+    \item 运行关键词脚本筛出AI/数字化相关企业；
+    \item 提取相关段落，形成企业级标注任务包；
+    \item 使用LLM进行初评，并对80—150家企业进行人工复核；
+    \item 构建真实性指数与包装性指数；
+    \item 匹配上市后经营数据和控制变量；
+    \item 分别以ROA、营业收入增长率和总资产周转率为被解释变量进行回归；
+    \item 在条件允许时再扩展到综合经营表现指标和上市后第二年窗口。
+\end{enumerate}
+
+与“高难度机器学习分类+复杂因果识别”相比，这一路径具有三个优点：一是每一步都可解释；二是脚本与人工工作量相对可控；三是写作时可以清楚交代变量如何从文本而来，便于在青年论坛场景下获得认同。
+
+\subsection{稳健性与扩展分析}
+在基准回归完成后，本文建议至少进行四类稳健性分析。第一，构建综合经营表现指数替代单一财务指标，以降低指标偶然性。第二，将结果窗口扩展到上市后第二个完整会计年度，观察真实性效应是否具有持续性。第三，用包装性指数替代真实性指数进行回归，检验双面结构是否成立。第四，分解提及强度、场景具体性和表述审慎性三个维度分别回归，从而判断究竟是“说得多”更重要，还是“说得具体、说得谨慎”更重要。
+
+如后续数据质量较好，本文还可以增加两个可选扩展：其一，对“问询回复补充程度”进行刻画，考察问询是否帮助识别或修正了企业AI叙事；其二，使用研发投入、专利或数字化建设迹象作为辅助验证，检验高真实性指数企业是否在客观投入上更能与文本表述相互印证。
+
+\subsection{基准结果表模板}
+由于当前尚未填入真实样本结果，表\ref{tab:baseline}给出正式写作时可直接替换的回归表模板。
+
+\begin{table}[H]
+\centering
+\caption{AI披露真实性与上市后经营表现：基准回归结果模板}
+\label{tab:baseline}
+\begin{threeparttable}
+\begin{tabular}{lcccc}
+\toprule
+变量 & $ROA_{t+1}$ & $RevGrowth_{t+1}$ & $AssetTurnover_{t+1}$ & $PerfIndex$ \\
+\midrule
+真实性综合指数 & 待填 & 待填 & 待填 & 待填 \\
+ & ( ) & ( ) & ( ) & ( ) \\
+企业规模 & 待填 & 待填 & 待填 & 待填 \\
+资产负债率 & 待填 & 待填 & 待填 & 待填 \\
+企业年龄 & 待填 & 待填 & 待填 & 待填 \\
+研发强度 & 待填 & 待填 & 待填 & 待填 \\
+国企虚拟变量 & 待填 & 待填 & 待填 & 待填 \\
+行业固定效应 & 是 & 是 & 是 & 是 \\
+年份固定效应 & 是 & 是 & 是 & 是 \\
+样本量 & 待填 & 待填 & 待填 & 待填 \\
+$R^2$ & 待填 & 待填 & 待填 & 待填 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item 注：括号内为稳健标准误。正式结果填入后，可按 $^{*}$、$^{**}$、$^{***}$ 分别表示10\%、5\%、1\%显著性水平。
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\subsection{结果讨论框架}
+在正式结果填入后，讨论部分可以围绕以下逻辑展开。
+
+第一，如果真实性综合指数在ROA、收入增长率和总资产周转率上呈显著正向，则说明IPO阶段较为具体、审慎且信息量更高的AI叙事，确有较强概率在上市后兑现为经营改善，这支持“IPO文本中的一部分AI叙事是能力信号”的判断。
+
+第二，如果包装性指数呈显著负向，则说明高频概念化、宣传化的AI表述并不容易转化为真实经营改善，这与题目中的“数字化转型还是叙事包装”形成直接呼应。
+
+第三，如果分维度回归发现“场景具体性”和“表述审慎性”比“提及强度”更稳定显著，则可进一步强化一个重要观点：\textbf{在IPO语境中，关键不在于企业说了多少AI，而在于企业是否把AI说到具体流程、说清边界并经得起问询。}
+
+\section{预期贡献、局限与方法边界}
+
+\subsection{预期贡献}
+本文的贡献可以从理论、方法和现实三个层面概括。理论上，本文将企业数字化/AI研究从上市后存量阶段前移至IPO阶段，把“数字化转型”与“披露治理”连接起来，强调技术叙事中“真实性”与“包装性”的区分。方法上，本文尝试结合招股说明书与问询回复文本，构建一个以提及强度、场景具体性和表述审慎性为核心的AI披露真实性指数，并使用“文本规则+LLM辅助+人工复核+回归验证”的轻量路径，适合本科阶段落地。现实上，本文有助于投资者识别企业数字化叙事的真伪，也可为监管部门理解IPO阶段热点概念披露质量提供经验线索。
+
+\subsection{局限性}
+本文也存在三个清晰边界。第一，真实性指数本质上仍是基于公开文本的测度，无法完全替代企业内部真实能力，因此需要借助研发、专利、团队或项目建设等客观证据进行补充验证。第二，人工复核样本规模有限，尽管LLM可以提高效率，但最终仍需承认一定程度的主观判断成分。第三，本文的基准模型强调后验预测关系，而非严格因果识别，因此更适合作为一篇问题意识明确、方法可执行的管理实证研究，而不宜夸大为“彻底解决内生性”的研究。
+
+\subsection{LLM使用边界}
+本文将LLM定位为\textbf{研究辅助工具}，而不是替代全部研究判断的黑箱。LLM仅用于相关段落整理、初步摘要和初始评分建议，最终进入指数构建的关键标签必须经过人工复核。这样的设计既利用了大模型在文本处理上的效率优势，也尽量保留了研究者对概念边界与评分逻辑的控制。
+
+\section{结论}
+本文围绕一个在数智化与注册制背景下都具有现实意义的问题展开：IPO企业在招股说明书与问询回复中高频强调AI/数字化，究竟是在传递真实转型信号，还是在进行叙事包装？为回答这一问题，本文提出了一套面向本科研究可执行边界的轻量实证框架：以2019—2023年A股IPO企业为总体范围，从中筛选明确提及AI/数字化的企业，基于招股书与问询回复文本，从提及强度、场景具体性和表述审慎性三个维度构建AI披露真实性综合指数，并用上市后第一年的ROA、营业收入增长率和总资产周转率检验其经营兑现性。
+
+与仅用词频测度数字化不同，本文特别强调“真实性—包装性”的双面结构：一方面，具体、审慎且具有信息含量的AI披露更可能对应真实能力信号；另一方面，高频但空泛、宣传化的AI叙事更接近资本市场包装。这样的研究设计既回应了“数字化转型还是叙事包装”的题目张力，也较好呼应了“管理科学的数智跃迁与治理创新”的会议主题。
+
+就本稿当前状态而言，其价值不在于给出未经验证的漂亮系数，而在于形成了一份完整且可执行的论文底稿与研究包：研究问题已明确，样本边界已收敛，变量体系已成形，代码流程与标注规范已配套，结果表结构也已预留。后续只需按既定路径完成原始文本下载、标签复核与财务数据匹配，即可快速补齐正式实证结果并形成投稿版本。
+
+\appendix
+\section{附录：配套研究包内容说明}
+为确保论文从“想法”转化为“可执行项目”，本稿配套提供如下材料：
+\begin{enumerate}[label=\Alph*.]
+    \item 关键词词表：覆盖AI、数字化、技术、场景、包装和审慎词；
+    \item 样本筛选规则：明确纳入、排除和“弱相关”处理逻辑；
+    \item 文本标注规范：支持人工与LLM协同评分；
+    \item 变量定义表：列出核心解释变量、结果变量和控制变量；
+    \item 开题提纲、摘要草稿、引言草稿；
+    \item 代码脚本：支持文本抽取、关键词筛选、段落提取、标注任务生成、真实性指数构建、财务匹配和回归分析。
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{aerts2005}
+Aerts W. Picking up the pieces: impression management in the retrospective attributional framing of accounting outcomes[J]. Accounting, Organizations and Society, 2005, 30(6): 493-517.
+
+\bibitem{aertscheng2011}
+Aerts W, Cheng P. Causal disclosures on earnings and earnings management in an IPO setting[J]. Journal of Accounting and Public Policy, 2011, 30(5): 431-459.
+
+\bibitem{chenwuwei2023}
+Chen H, Wu C, Wei L. The impact of the disclosure characteristics of the application material on the successful listing of companies on China’s Science and Technology Innovation Board[J]. Journal of Behavioral and Experimental Finance, 2023, 37: 100733.
+
+\bibitem{li2008}
+Li F. Annual report readability, current earnings, and earnings persistence[J]. Journal of Accounting and Economics, 2008, 45(2-3): 221-247.
+
+\bibitem{leung2015}
+Leung S, Parker L, Courtis J. Impression management through minimal narrative disclosure in annual reports[J]. The British Accounting Review, 2015, 47(3): 275-289.
+
+\bibitem{loughran2016}
+Loughran T, McDonald B. Textual analysis in accounting and finance: a survey[J]. Journal of Accounting Research, 2016, 54(4): 1187-1230.
+
+\bibitem{merkl2007}
+Merkl-Davies D M, Brennan N M. Discretionary disclosure strategies in corporate narratives: incremental information or impression management?[J]. Journal of Accounting Literature, 2007, 26: 116-196.
+
+\bibitem{siebel2019}
+Siebel T. Digital Transformation: Survive and Thrive in an Era of Mass Extinction[M]. New York: RosettaBooks, 2019.
+
+\bibitem{vial2019}
+Vial G. Understanding digital transformation: a review and a research agenda[J]. Journal of Strategic Information Systems, 2019, 28(2): 118-144.
+
+\bibitem{wu2021}
+吴非, 胡慧芷, 林慧妍, 任晓怡. 企业数字化转型与资本市场表现——来自股票流动性的经验证据[J]. 管理世界, 2021(7): 130-144.
+
+\bibitem{zhao2021}
+赵宸宇, 王文春, 李雪松. 数字化转型如何影响企业全要素生产率[J]. 财贸经济, 2021(7): 114-129.
+
+\bibitem{yu2022}
+俞红海, 范思妤, 吴良钰, 马质斌. 科创板注册制下的审核问询与IPO信息披露——基于LDA主题模型的文本分析[J]. 管理科学学报, 2022, 25(8): 45-62.
+
+\bibitem{jin2024}
+金星晔, 左从江, 方明月, 李涛, 聂辉华. 企业数字化转型的测度难题：基于大语言模型的新方法和新发现[J]. 经济研究, 2024(3).
+
+\bibitem{csrc2023}
+中国证券监督管理委员会. 全面实行股票发行注册制制度规则发布实施[EB/OL]. 2023-02-17.
+
+\end{thebibliography}
+
+\end{document}
